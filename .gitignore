@@ -1,0 +1,29 @@
+@"
+# Python
+__pycache__/
+*.py[cod]
+*.sqlite3
+environment/
+venv/
+.env
+.env.*
+
+# Django
+staticfiles/
+media/
+
+# Node
+node_modules/
+dist/
+.env.local
+.env.development.local
+.env.production.local
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+.DS_Store
+"@ | Out-File -Encoding utf8 .gitignore

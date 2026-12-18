@@ -1,0 +1,137 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-app: #92a8d3;
+  --bg-card: #ffffff;
+  --bg-subtle: #f1f5f9;
+  --text-main: #0f172a;
+  --text-muted: #334155;
+  --border-color: rgba(15, 23, 42, 0.12);
+}
+
+html.dark {
+  --bg-app: #0b1120;
+  --bg-card: #1e293b;
+  --bg-subtle: #334155;
+  --text-main: #f8fafc;
+  --text-muted: #cbd5e1;
+  --border-color: rgba(146, 168, 211, 0.22);
+}
+
+body {
+  background-color: var(--bg-app);
+  background-image: radial-gradient(circle at 15% 15%, rgba(255, 255, 255, 0.25) 0%, transparent 45%),
+                    radial-gradient(circle at 85% 85%, rgba(0, 51, 153, 0.18) 0%, transparent 50%);
+  color: var(--text-main);
+  -webkit-font-smoothing: antialiased;
+  font-family: 'Inter', system-ui, sans-serif;
+  min-height: 100vh;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+html.dark body {
+  background-image: radial-gradient(circle at 15% 15%, rgba(0, 51, 153, 0.25) 0%, transparent 45%),
+                    radial-gradient(circle at 85% 85%, rgba(146, 168, 211, 0.12) 0%, transparent 50%);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: #8099cc; }
+html.dark ::-webkit-scrollbar-track { background: #1e293b; }
+::-webkit-scrollbar-thumb { background: #0f172a; border-radius: 4px; }
+html.dark ::-webkit-scrollbar-thumb { background: #475569; }
+
+/* Animations */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes modalIn { from { opacity: 0; transform: scale(0.95) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+@keyframes backdropIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes shimmer { 0% { background-position: -400px 0; } 100% { background-position: 400px 0; } }
+
+.animate-fadeIn { animation: fadeIn 0.35s ease both; }
+.animate-modalIn { animation: modalIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.animate-backdropIn { animation: backdropIn 0.2s ease both; }
+
+.skeleton {
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.06) 25%, rgba(15, 23, 42, 0.12) 50%, rgba(15, 23, 42, 0.06) 75%);
+  background-size: 400px 100%;
+  animation: shimmer 1.4s infinite linear;
+  border-radius: 0.5rem;
+}
+html.dark .skeleton {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.05) 25%, rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0.05) 75%);
+  background-size: 400px 100%;
+}
+
+/* Cards */
+.card-classic {
+  background-color: var(--bg-card);
+  backdrop-filter: blur(8px);
+  border-radius: 1rem;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.10), 0 2px 6px -1px rgba(0, 51, 153, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.3s ease, border-color 0.3s ease;
+}
+.card-classic:hover {
+  box-shadow: 0 10px 30px -4px rgba(15, 23, 42, 0.16), 0 4px 12px -2px rgba(0, 51, 153, 0.10);
+}
+
+/* Inputs */
+.input-classic {
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  background-color: var(--bg-card);
+  border: 1.5px solid var(--border-color);
+  border-radius: 0.625rem;
+  font-size: 0.875rem;
+  color: var(--text-main);
+  transition: all 0.2s ease;
+}
+.input-classic:focus {
+  outline: none;
+  border-color: #003399;
+  box-shadow: 0 0 0 3px rgba(0, 51, 153, 0.2);
+}
+html.dark .input-classic:focus {
+  border-color: #92a8d3;
+  box-shadow: 0 0 0 3px rgba(146, 168, 211, 0.25);
+}
+
+/* 👇 MPYA: Padding maalum kwa inputs zenye icon kushoto/kulia */
+.input-with-icon {
+  padding-left: 2.5rem !important;
+}
+.input-with-icon-right {
+  padding-right: 2.5rem !important;
+}
+
+/* Buttons */
+.btn-primary {
+  padding: 0.625rem 1.15rem;
+  background-color: #003399;
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 0.625rem;
+  box-shadow: 0 3px 10px rgba(0, 51, 153, 0.3);
+  transition: all 0.2s ease;
+}
+.btn-primary:hover { background-color: #0f172a; transform: translateY(-1px); }
+html.dark .btn-primary { background-color: #92a8d3; color: #0f172a; }
+html.dark .btn-primary:hover { background-color: #b6c5e2; }
+
+.btn-secondary {
+  padding: 0.625rem 1rem;
+  background-color: var(--bg-card);
+  color: var(--text-main);
+  border: 1.5px solid var(--border-color);
+  font-size: 0.875rem;
+  font-weight: 600;
+  border-radius: 0.625rem;
+  transition: all 0.2s ease;
+}
+.btn-secondary:hover { background-color: #0f172a; color: #ffffff; }
+html.dark .btn-secondary:hover { background-color: #92a8d3; color: #0f172a; }
