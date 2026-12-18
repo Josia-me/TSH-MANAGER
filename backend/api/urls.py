@@ -17,4 +17,6 @@ urlpatterns = [
     path("reports/category/", views.category_report, name="report-category"),
     path("", include(router.urls)),
     path("recurring/trigger/", views.trigger_recurring, name="recurring-trigger"),
+    path("reports/monthly/pdf/", views.monthly_report_pdf, name="report-monthly-pdf"),
+    path("transactions/export/csv/", views.transactions_csv, name="transactions-csv"),
 ]

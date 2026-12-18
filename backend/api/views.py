@@ -10,6 +10,8 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
 from drf_spectacular.utils import extend_schema
 from datetime import date
+from django.http import HttpResponse
+import csv
 
 from .models import Category, Transaction
 from .serializers import (
@@ -20,6 +22,7 @@ from .serializers import (
 )
 from .permissions import IsOwner
 from .recurring import apply_recurring_budgets
+from .pdf_report import generate_monthly_pdf
 
 User = get_user_model()
 
@@ -310,3 +313,60 @@ def category_report(request):
             for r in rows
         ]
     )
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def monthly_report_pdf(request):
+    """Download PDF ya mwezi (year, month, lang)."""
+    year = int(request.query_params.get("year") or date.today().year)
+    month = int(request.query_params.get("month") or date.today().month)
+    lang = (request.query_params.get("lang") or "sw").lower()
+    if lang not in ["sw", "en"]:
+        lang = "sw"
+
+    pdf_bytes = generate_monthly_pdf(request.user, year, month, lang=lang)
+    response = HttpResponse(pdf_bytes, content_type="application/pdf")
+    filename = f"TSH-Report-{year}-{month:02d}-{lang.upper()}.pdf"
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def transactions_csv(request):
+    """Export transactions to CSV (respects same filters as TransactionViewSet)."""
+    qs = Transaction.objects.filter(user=request.user).select_related("category")
+
+    params = request.query_params
+    if params.get("type"):
+        qs = qs.filter(type=params["type"])
+    if params.get("category"):
+        qs = qs.filter(category_id=params["category"])
+    if params.get("date_from"):
+        qs = qs.filter(date__gte=params["date_from"])
+    if params.get("date_to"):
+        qs = qs.filter(date__lte=params["date_to"])
+    if params.get("search"):
+        qs = qs.filter(
+            description__icontains=params["search"]
+        ) | qs.filter(reference_number__icontains=params["search"])
+
+    qs = qs.order_by("-date", "-created_at")
+
+    response = HttpResponse(content_type="text/csv")
+    response["Content-Disposition"] = 'attachment; filename="transactions.csv"'
+
+    writer = csv.writer(response)
+    writer.writerow(["Date", "Type", "Category", "Amount (TSH)", "Payment Method", "Description", "Reference"])
+    for t in qs:
+        writer.writerow([
+            t.date.strftime("%Y-%m-%d"),
+            t.type,
+            t.category.name,
+            float(t.amount),
+            t.payment_method,
+            t.description or "",
+            t.reference_number or "",
+        ])
+    return response
