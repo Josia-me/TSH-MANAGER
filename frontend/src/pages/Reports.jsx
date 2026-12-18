@@ -1,27 +1,28 @@
 import { useEffect, useState } from "react";
 import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  CartesianGrid,
-  Legend,
+  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  CartesianGrid, Legend,
 } from "recharts";
-import { BarChart3, Inbox } from "lucide-react";
+import { BarChart3, Inbox, Download } from "lucide-react";
 import toast from "react-hot-toast";
 import api from "../api/axios";
 import { formatTSH, formatShortTSH } from "../utils/format";
 import { useLanguage } from "../context/LanguageContext";
 import { CardSkeleton, ChartSkeleton, TableSkeleton, EmptyState } from "../components/Loaders";
 
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
 export default function Reports() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [monthly, setMonthly] = useState([]);
   const [categories, setCategories] = useState([]);
   const [type, setType] = useState("EXPENSE");
   const [year, setYear] = useState(new Date().getFullYear());
+  const [month, setMonth] = useState(new Date().getMonth() + 1);
+  const [downloading, setDownloading] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -37,6 +38,27 @@ export default function Reports() {
       .catch(() => toast.error(t("reportsLoadFailed")))
       .finally(() => setLoading(false));
   }, [type, year, t]);
+
+  const downloadPDF = async () => {
+    setDownloading(true);
+    try {
+      const res = await api.get("/reports/monthly/pdf/", {
+        params: { year, month, lang },
+        responseType: "blob",
+      });
+      const url = URL.createObjectURL(new Blob([res.data], { type: "application/pdf" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `TSH-Report-${year}-${String(month).padStart(2, "0")}-${lang.toUpperCase()}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success(lang === "sw" ? "PDF imepakuliwa!" : "PDF downloaded!");
+    } catch {
+      toast.error(lang === "sw" ? "Imeshindwa kupakua PDF" : "Failed to download PDF");
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const totalIncome = monthly.reduce((sum, m) => sum + (m.income || 0), 0);
   const totalExpense = monthly.reduce((sum, m) => sum + (m.expense || 0), 0);
@@ -58,6 +80,7 @@ export default function Reports() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-dark-900 dark:text-white flex items-center gap-2">
@@ -68,17 +91,37 @@ export default function Reports() {
             {t("reportsSubtitle")}
           </p>
         </div>
-        <select
-          value={year}
-          onChange={(e) => setYear(Number(e.target.value))}
-          className="input-classic sm:w-36 font-semibold"
-        >
-          {[2024, 2025, 2026, 2027].map((y) => (
-            <option key={y} value={y}>
-              {y}
-            </option>
-          ))}
-        </select>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={year}
+            onChange={(e) => setYear(Number(e.target.value))}
+            className="input-classic sm:w-28 font-semibold"
+          >
+            {[2024, 2025, 2026, 2027].map((y) => (
+              <option key={y} value={y}>{y}</option>
+            ))}
+          </select>
+
+          <select
+            value={month}
+            onChange={(e) => setMonth(Number(e.target.value))}
+            className="input-classic sm:w-36 font-semibold"
+          >
+            {MONTHS.map((m, i) => (
+              <option key={i} value={i + 1}>{m}</option>
+            ))}
+          </select>
+
+          <button
+            onClick={downloadPDF}
+            disabled={downloading}
+            className="btn-primary flex items-center gap-2 text-xs"
+          >
+            <Download size={15} />
+            {downloading ? "Inatengeneza..." : "Download PDF"}
+          </button>
+        </div>
       </div>
 
       {/* Yearly Totals Summary */}

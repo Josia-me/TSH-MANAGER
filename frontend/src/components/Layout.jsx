@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { useEffect, useState, useRef } from "react";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   ArrowLeftRight,
@@ -10,24 +10,59 @@ import {
   Sun,
   Moon,
   Bell,
+  AlertTriangle,
+  CheckCircle2,
+  AlertCircle,
+  ArrowRight,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import { useTheme } from "../context/ThemeContext";
+import api from "../api/axios";
+import { formatTSH } from "../utils/format";
 import Sidebar from "./Sidebar";
 
 export default function Layout() {
   const { user, logout } = useAuth();
   const { lang, setLang, t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
+  const navigate = useNavigate();
 
   const [scrolled, setScrolled] = useState(false);
+  const [alerts, setAlerts] = useState([]);
+  const [showBell, setShowBell] = useState(false);
+  const bellRef = useRef(null);
 
+  // Scroll fade
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
     window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll(); // kagua state ya mwanzo
+    onScroll();
     return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Fetch alerts
+  useEffect(() => {
+    api
+      .get("/dashboard/summary/")
+      .then(({ data }) => {
+        const list = (data.budget_alerts || []).filter(
+          (b) => b.status === "warning" || b.status === "limit" || b.status === "over"
+        );
+        setAlerts(list);
+      })
+      .catch(() => {});
+  }, []);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (bellRef.current && !bellRef.current.contains(e.target)) {
+        setShowBell(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   const nav = [
@@ -51,7 +86,7 @@ export default function Layout() {
 
       {/* Main area */}
       <div className="flex-1 flex flex-col min-w-0 md:pl-24">
-        {/* Floating Top Bar with Scroll Fade */}
+        {/* Floating Top Bar */}
         <header
           className={`fixed top-4 left-4 right-4 md:left-28 md:right-6 z-40 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/80 rounded-2xl transition-all duration-300 ease-out ${
             scrolled
@@ -83,7 +118,7 @@ export default function Layout() {
               </div>
             </Link>
 
-            {/* Controls (kulia) */}
+            {/* Controls */}
             <div className="flex items-center gap-2.5 shrink-0 ml-auto">
               {/* Mobile Language */}
               <div className="md:hidden flex items-center bg-slate-100 dark:bg-slate-800 rounded-lg p-0.5">
@@ -112,15 +147,124 @@ export default function Layout() {
                 {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
               </button>
 
-              {/* Notification Bell */}
-              <button
-                type="button"
-                title={t("budgetAlerts")}
-                className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-brand-50 dark:hover:bg-slate-700 flex items-center justify-center relative transition"
-              >
-                <Bell size={17} />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500" />
-              </button>
+              {/* Notification Bell + Dropdown */}
+              <div className="relative" ref={bellRef}>
+                <button
+                  type="button"
+                  onClick={() => setShowBell((s) => !s)}
+                  title={t("budgetAlerts")}
+                  className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-brand-50 dark:hover:bg-slate-700 flex items-center justify-center relative transition"
+                >
+                  <Bell size={17} />
+                  {alerts.length > 0 && (
+                    <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shadow">
+                      {alerts.length > 9 ? "9+" : alerts.length}
+                    </span>
+                  )}
+                </button>
+
+                {showBell && (
+                  <div className="absolute right-0 mt-3 w-96 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden animate-modalIn z-50">
+                    {/* Header */}
+                    <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <AlertTriangle size={16} className="text-amber-500 shrink-0" />
+                        <span className="text-sm font-extrabold text-slate-900 dark:text-white truncate">
+                          {t("budgetAlerts")}
+                        </span>
+                      </div>
+                      {alerts.length > 0 && (
+                        <span className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-900/40 text-red-600 dark:text-red-300 text-[11px] font-bold border border-red-200 dark:border-red-800">
+                          {alerts.length}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Body */}
+                    {alerts.length === 0 ? (
+                      <div className="p-8 text-center">
+                        <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-3">
+                          <CheckCircle2 size={24} />
+                        </div>
+                        <div className="text-sm font-bold text-slate-900 dark:text-white">
+                          Hakuna tahadhari kwa sasa
+                        </div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                          Bajeti zako zote ziko sawa mwezi huu.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="max-h-96 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700">
+                        {alerts.map((a) => {
+                          const isOver = a.status === "over" || a.percentage > 100;
+                          const isLimit = a.status === "limit" || a.percentage === 100;
+                          const Icon = isOver || isLimit ? AlertCircle : AlertTriangle;
+                          const pct = Math.min(a.percentage, 100);
+                          const barColor =
+                            isOver || isLimit ? "bg-red-600" : "bg-amber-500";
+                          const textColor =
+                            isOver || isLimit
+                              ? "text-red-600 dark:text-red-400"
+                              : "text-amber-600 dark:text-amber-400";
+
+                          return (
+                            <button
+                              key={a.category_id}
+                              onClick={() => {
+                                setShowBell(false);
+                                navigate("/categories");
+                              }}
+                              className="w-full text-left px-5 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition block"
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <Icon size={15} className={`${textColor} shrink-0`} />
+                                  <span className="font-bold text-sm text-slate-900 dark:text-white truncate">
+                                    {a.category}
+                                  </span>
+                                </div>
+                                <span
+                                  className={`shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full ${
+                                    isOver || isLimit
+                                      ? "bg-red-50 text-red-700 dark:bg-red-900/40 dark:text-red-300"
+                                      : "bg-amber-50 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+                                  }`}
+                                >
+                                  {a.percentage.toFixed(1)}%
+                                </span>
+                              </div>
+                              <div className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+                                {formatTSH(a.spent)} / {formatTSH(a.budget)}
+                              </div>
+                              <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                <div
+                                  className={`h-full rounded-full ${barColor}`}
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Footer */}
+                    {alerts.length > 0 && (
+                      <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70">
+                        <button
+                          onClick={() => {
+                            setShowBell(false);
+                            navigate("/categories");
+                          }}
+                          className="w-full flex items-center justify-center gap-1.5 text-xs font-bold text-brand-900 dark:text-brand-400 hover:underline"
+                        >
+                          Tazama bajeti zote <ArrowRight size={13} />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
 
               {/* Profile */}
               <div className="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800">

@@ -15,6 +15,7 @@ import {
   Tags,
   Calendar,
   Filter,
+  Download,
 } from "lucide-react";
 import api from "../api/axios";
 import { formatTSH, parseAmountInput } from "../utils/format";
@@ -107,6 +108,28 @@ export default function Transactions() {
     setFilters({ type: "", category: "", date_from: "", date_to: "", search: "" });
   };
 
+  const exportCSV = async () => {
+    try {
+      const params = {};
+      Object.entries(filters).forEach(([k, v]) => {
+        if (v) params[k] = v;
+      });
+      const res = await api.get("/transactions/export/csv/", {
+        params,
+        responseType: "blob",
+      });
+      const url = URL.createObjectURL(new Blob([res.data], { type: "text/csv" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "transactions.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success("CSV imepakuliwa!");
+    } catch {
+      toast.error("Imeshindwa kupakua CSV");
+    }
+  };
+
   const onDelete = async (id) => {
     if (!confirm(t("deleteConfirm"))) return;
     try {
@@ -144,15 +167,23 @@ export default function Transactions() {
             {t("transactionsSubtitle")}
           </p>
         </div>
-        <button
-          onClick={openAdd}
-          className="btn-primary flex items-center justify-center gap-2"
-        >
-          <Plus size={16} strokeWidth={2.5} /> {t("addTransaction")}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={exportCSV}
+            className="btn-secondary flex items-center gap-2 text-xs"
+          >
+            <Download size={15} /> Export CSV
+          </button>
+          <button
+            onClick={openAdd}
+            className="btn-primary flex items-center justify-center gap-2"
+          >
+            <Plus size={16} strokeWidth={2.5} /> {t("addTransaction")}
+          </button>
+        </div>
       </div>
 
-      {/* Filter Card (HRMIS-style) */}
+      {/* Filter Card */}
       <div className="card-classic p-5">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {/* Search */}
@@ -302,35 +333,18 @@ export default function Transactions() {
             <table className="w-full text-sm">
               <thead className="bg-brand-50 dark:bg-slate-800 border-b border-brand-100 dark:border-slate-700">
                 <tr>
-                  <th className="text-left px-4 py-3 font-semibold text-brand-900 dark:text-brand-200">
-                    {t("date")}
-                  </th>
-                  <th className="text-left px-4 py-3 font-semibold text-brand-900 dark:text-brand-200">
-                    {t("category")}
-                  </th>
-                  <th className="text-left px-4 py-3 font-semibold text-brand-900 dark:text-brand-200">
-                    {t("description")}
-                  </th>
-                  <th className="text-left px-4 py-3 font-semibold text-brand-900 dark:text-brand-200">
-                    {t("method")}
-                  </th>
-                  <th className="text-right px-4 py-3 font-semibold text-brand-900 dark:text-brand-200">
-                    {t("amount")}
-                  </th>
-                  <th className="text-right px-4 py-3 font-semibold text-brand-900 dark:text-brand-200">
-                    {t("actions")}
-                  </th>
+                  <th className="text-left px-4 py-3 font-semibold text-brand-900 dark:text-brand-200">{t("date")}</th>
+                  <th className="text-left px-4 py-3 font-semibold text-brand-900 dark:text-brand-200">{t("category")}</th>
+                  <th className="text-left px-4 py-3 font-semibold text-brand-900 dark:text-brand-200">{t("description")}</th>
+                  <th className="text-left px-4 py-3 font-semibold text-brand-900 dark:text-brand-200">{t("method")}</th>
+                  <th className="text-right px-4 py-3 font-semibold text-brand-900 dark:text-brand-200">{t("amount")}</th>
+                  <th className="text-right px-4 py-3 font-semibold text-brand-900 dark:text-brand-200">{t("actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
                 {transactions.map((tx) => (
-                  <tr
-                    key={tx.id}
-                    className="hover:bg-slate-50/80 dark:hover:bg-slate-700/50 transition-colors"
-                  >
-                    <td className="px-4 py-3 text-dark-700 dark:text-slate-300 whitespace-nowrap">
-                      {tx.date}
-                    </td>
+                  <tr key={tx.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-700/50 transition-colors">
+                    <td className="px-4 py-3 text-dark-700 dark:text-slate-300 whitespace-nowrap">{tx.date}</td>
                     <td className="px-4 py-3">
                       <span
                         className={`inline-block px-2.5 py-0.5 rounded-md text-xs font-semibold ${
@@ -342,19 +356,11 @@ export default function Transactions() {
                         {tx.category_name}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-dark-700 dark:text-slate-300 max-w-xs truncate">
-                      {tx.description || "—"}
-                    </td>
-                    <td className="px-4 py-3 text-dark-700 dark:text-slate-300 text-xs font-medium">
-                      {tx.payment_method}
-                    </td>
-                    <td
-                      className={`px-4 py-3 text-right font-bold whitespace-nowrap ${
-                        tx.type === "INCOME"
-                          ? "text-brand-900 dark:text-brand-300"
-                          : "text-red-600 dark:text-red-400"
-                      }`}
-                    >
+                    <td className="px-4 py-3 text-dark-700 dark:text-slate-300 max-w-xs truncate">{tx.description || "—"}</td>
+                    <td className="px-4 py-3 text-dark-700 dark:text-slate-300 text-xs font-medium">{tx.payment_method}</td>
+                    <td className={`px-4 py-3 text-right font-bold whitespace-nowrap ${
+                      tx.type === "INCOME" ? "text-brand-900 dark:text-brand-300" : "text-red-600 dark:text-red-400"
+                    }`}>
                       {tx.type === "INCOME" ? "+" : "-"} {formatTSH(tx.amount)}
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap space-x-3">
