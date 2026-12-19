@@ -8,6 +8,7 @@ import toast from "react-hot-toast";
 import api from "../api/axios";
 import { formatTSH, formatShortTSH } from "../utils/format";
 import { useLanguage } from "../context/LanguageContext";
+import { useTheme } from "../context/ThemeContext";
 import { CardSkeleton, ChartSkeleton, TableSkeleton, EmptyState } from "../components/Loaders";
 
 const MONTHS = [
@@ -17,6 +18,9 @@ const MONTHS = [
 
 export default function Reports() {
   const { t, lang } = useLanguage();
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
+
   const [monthly, setMonthly] = useState([]);
   const [categories, setCategories] = useState([]);
   const [type, setType] = useState("EXPENSE");
@@ -83,11 +87,11 @@ export default function Reports() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-dark-900 dark:text-white flex items-center gap-2">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
             <BarChart3 size={26} className="text-brand-900 dark:text-brand-400" />
             {t("reportsTitle")}
           </h1>
-          <p className="text-sm font-medium text-dark-700 dark:text-slate-300">
+          <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
             {t("reportsSubtitle")}
           </p>
         </div>
@@ -127,7 +131,7 @@ export default function Reports() {
       {/* Yearly Totals Summary */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="card-classic p-4 border-l-4 border-l-brand-900 dark:border-l-brand-400 transition-transform hover:-translate-y-0.5">
-          <div className="text-xs font-bold uppercase tracking-wider text-dark-700 dark:text-slate-400">
+          <div className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
             {t("yearlyIncome")} ({year})
           </div>
           <div className="text-xl font-extrabold text-brand-900 dark:text-brand-300 mt-1">
@@ -135,15 +139,15 @@ export default function Reports() {
           </div>
         </div>
         <div className="card-classic p-4 border-l-4 border-l-red-500 transition-transform hover:-translate-y-0.5">
-          <div className="text-xs font-bold uppercase tracking-wider text-dark-700 dark:text-slate-400">
+          <div className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
             {t("yearlyExpense")} ({year})
           </div>
           <div className="text-xl font-extrabold text-red-600 dark:text-red-400 mt-1">
             {formatTSH(totalExpense)}
           </div>
         </div>
-        <div className="card-classic p-4 border-l-4 border-l-dark-900 dark:border-l-slate-400 transition-transform hover:-translate-y-0.5">
-          <div className="text-xs font-bold uppercase tracking-wider text-dark-700 dark:text-slate-400">
+        <div className="card-classic p-4 border-l-4 border-l-slate-900 dark:border-l-slate-400 transition-transform hover:-translate-y-0.5">
+          <div className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
             {t("netSavings")} ({year})
           </div>
           <div
@@ -160,7 +164,7 @@ export default function Reports() {
 
       {/* Monthly Chart */}
       <div className="card-classic p-6">
-        <h2 className="font-bold text-dark-900 dark:text-white mb-4">
+        <h2 className="font-bold text-slate-900 dark:text-white mb-4">
           {t("monthlyBreakdown")} ({year})
         </h2>
         {monthly.length === 0 ? (
@@ -170,24 +174,42 @@ export default function Reports() {
             description={t("chooseAnotherYear")}
           />
         ) : (
-          <div className="rounded-xl overflow-hidden bg-white dark:bg-slate-800 p-2">
-            <ResponsiveContainer width="100%" height={320}>
-              <BarChart data={monthly}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#475569" />
-                <XAxis dataKey="month" fontSize={12} stroke="#cbd5e1" />
-                <YAxis fontSize={12} tickFormatter={formatShortTSH} stroke="#cbd5e1" />
+          <div className="w-full h-[320px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={monthly} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke={isDark ? "#334155" : "#cbd5e1"}
+                />
+                <XAxis
+                  dataKey="month"
+                  fontSize={12}
+                  tick={{ fill: isDark ? "#cbd5e1" : "#0f172a" }}
+                  axisLine={{ stroke: isDark ? "#475569" : "#cbd5e1" }}
+                  tickLine={{ stroke: isDark ? "#475569" : "#cbd5e1" }}
+                />
+                <YAxis
+                  fontSize={12}
+                  tickFormatter={formatShortTSH}
+                  tick={{ fill: isDark ? "#cbd5e1" : "#0f172a" }}
+                  axisLine={{ stroke: isDark ? "#475569" : "#cbd5e1" }}
+                  tickLine={{ stroke: isDark ? "#475569" : "#cbd5e1" }}
+                />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: "#1e293b",
-                    borderColor: "#475569",
+                    backgroundColor: isDark ? "#1e293b" : "#ffffff",
+                    borderColor: isDark ? "#475569" : "#cbd5e1",
                     borderRadius: "0.75rem",
-                    color: "#f8fafc",
+                    color: isDark ? "#f8fafc" : "#0f172a",
                     fontWeight: 600,
+                    boxShadow: "0 8px 20px rgba(0,0,0,0.25)",
                   }}
-                  labelStyle={{ color: "#94a3b8" }}
+                  labelStyle={{ color: isDark ? "#94a3b8" : "#64748b" }}
                   formatter={(v) => formatTSH(v)}
                 />
-                <Legend wrapperStyle={{ color: "#cbd5e1" }} />
+                <Legend
+                  wrapperStyle={{ color: isDark ? "#e2e8f0" : "#0f172a", fontSize: 12 }}
+                />
                 <Bar dataKey="income" fill="#003399" name={t("income")} radius={[4, 4, 0, 0]} />
                 <Bar dataKey="expense" fill="#ef4444" name={t("expense")} radius={[4, 4, 0, 0]} />
               </BarChart>
@@ -199,7 +221,7 @@ export default function Reports() {
       {/* By Category Table */}
       <div className="card-classic p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <h2 className="font-bold text-dark-900 dark:text-white">
+          <h2 className="font-bold text-slate-900 dark:text-white">
             {t("breakdownByCategory")} ({year})
           </h2>
           <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-600 bg-slate-100 dark:bg-slate-700 p-1">
@@ -246,7 +268,7 @@ export default function Reports() {
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
                 {categories.map((c) => (
                   <tr key={c.category_id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
-                    <td className="px-4 py-3 font-semibold text-dark-900 dark:text-white">
+                    <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
                       {c.category}
                     </td>
                     <td
@@ -258,7 +280,7 @@ export default function Reports() {
                     >
                       {formatTSH(c.total)}
                     </td>
-                    <td className="px-4 py-3 text-right text-dark-700 dark:text-slate-300 font-medium">
+                    <td className="px-4 py-3 text-right text-slate-700 dark:text-slate-300 font-medium">
                       {c.count}
                     </td>
                   </tr>
